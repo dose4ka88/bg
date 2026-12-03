@@ -32,7 +32,7 @@ const levelOf = id => LEVELS.find(l => l.id === id) || LEVELS[0];
 
 /* ================= state ================= */
 const today = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 60000) / 864e5); };
-const defaults = () => ({ level: null, theme: 'auto', len: 10, conj: 'all', xp: 0, streak: 0, lastDay: null, goal: 50, day: today(), dayXp: 0, items: {} });
+const defaults = () => ({ level: null, theme: 'auto', len: 10, conj: 'all', sound: true, haptics: true, prog: {}, xp: 0, streak: 0, lastDay: null, goal: 50, day: today(), dayXp: 0, items: {} });
 let S = defaults();
 try { const saved = JSON.parse(localStorage.getItem(KEY) || '{}'); S = Object.assign(defaults(), saved, saved.set ? { len: saved.set.len || 10, conj: saved.set.conj || 'all' } : {}); } catch (e) {}
 delete S.set; delete S.tab;
@@ -51,6 +51,7 @@ applyTheme();
 /* ================= helpers ================= */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
 const pick = a => a[Math.random() * a.length | 0];
 const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[.,!?;:«»"'()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
 const coreWords = s => norm(s).split(' ').filter(w => w && !['да', 'се', 'си', 'ще', 'аз', 'ти', 'той', 'тя', 'то', 'ние', 'вие', 'те'].includes(w)).join(' ');
@@ -81,6 +82,15 @@ const IC = {
   clock: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.2l-3.2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   layers: '<path d="M12 3 3 8l9 5 9-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
 };
+Object.assign(IC, {
+  home: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z" fill="currentColor"/>',
+  user: '<circle cx="12" cy="8.5" r="4" fill="currentColor"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6z" fill="currentColor"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+  chest: '<path d="M3.5 10h17v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z" fill="currentColor"/><path d="M3.5 10V8.5A4.5 4.5 0 0 1 8 4h8a4.5 4.5 0 0 1 4.5 4.5V10z" fill="currentColor" opacity=".75"/><rect x="10" y="8.5" width="4" height="5" rx="1" fill="#fff"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.5H4.5V7A3 3 0 0 0 7.3 10M17 5.5h2.5V7a3 3 0 0 1-2.8 3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 13.5h3v3h-3zM8 17h8v3H8z" fill="currentColor"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+});
 const icon = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
 /* ================= mascot ================= */
@@ -100,7 +110,7 @@ function pepper(mood = 'happy', cls = 'mascot') {
   <path d="M60 30 C 86 27, 98 40, 93 60 C 89 82, 82 100, 99 115 C 86 110, 78 98, 80 80 C 82 62, 86 44, 60 30 Z" fill="#C62828" opacity=".55"/>
   <ellipse cx="42" cy="48" rx="5" ry="10" fill="#fff" opacity=".35" transform="rotate(18 42 48)"/>
   <path d="M40 33 C 48 22, 72 22, 80 33 C 72 37, 48 37, 40 33 Z" fill="#43A047"/>
-  ${eyes}${brows}
+  <g class="eyes">${eyes}</g>${brows}
   <ellipse cx="41" cy="70" rx="5" ry="3" fill="#FF8A80" opacity=".9"/><ellipse cx="85" cy="70" rx="5" ry="3" fill="#FF8A80" opacity=".9"/>
   ${mouth}</svg>`;
 }
@@ -313,137 +323,180 @@ function openRule(id) {
 }
 const wireRules = root => root.querySelectorAll('[data-rule]').forEach(b => b.onclick = () => openRule(b.dataset.rule));
 
-function rulesView() {
-  const lv = LVL_RULES[S.level] || ['A1'], cur = lv[0];
-  const review = S.level === 'B2' || S.level === 'C1';
-  const card = (r, open) => `<details class="rcard" ${open ? 'open' : ''}><summary><span class="rnum">${RULES.filter(x => x.lvl === r.lvl).indexOf(r) + 1}</span><span class="rt1">${esc(r.title)}</span><span class="rlv">${r.lvl}</span>${icon('chev', 'i chev')}</summary><div class="rbody">${r.html}</div></details>`;
-  const sect = (l, i) => {
-    const rs = RULES.filter(r => r.lvl === l);
-    const name = TOPIC[l];
-    return `<h3 class="rsec">${l} · ${name}${i && !review ? ' <span>повторение</span>' : ''}</h3>${rs.map((r, k) => card(r, !review && i === 0 && k === 0)).join('')}`;
-  };
-  render(`<div class="dhead"><button class="ibtn" id="back" aria-label="Назад">${icon('back')}</button><h2>Правила</h2></div>
-    <p class="rintro">${review ? 'На твоём уровне — повторение всех тем о глаголе.' : `Сначала — темы уровня ${cur}, ниже — то, что уже пройдено.`}</p>
-    ${lv.map(sect).join('')}`);
-  document.getElementById('back').onclick = home;
+/* ================= sound & haptics ================= */
+let AC = null;
+function tone(seq) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t0 = AC.currentTime + 0.01;
+    seq.forEach(([f, d, st, type = 'sine', vol = 0.16]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + st);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + st + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + st + d);
+      o.connect(g).connect(AC.destination); o.start(t0 + st); o.stop(t0 + st + d + 0.03);
+    });
+  } catch (e) {}
+}
+const sfx = {
+  ok: () => tone([[784, .11, 0], [1175, .24, .08]]),
+  bad: () => tone([[220, .2, 0, 'triangle', .14], [165, .28, .1, 'triangle', .14]]),
+  done: () => tone([[523, .14, 0], [659, .14, .11], [784, .14, .22], [1047, .45, .33]]),
+  chest: () => tone([[392, .1, 0], [523, .1, .08], [784, .1, .16], [1047, .1, .24], [1568, .5, .32, 'sine', .1]]),
+  tap: () => tone([[880, .04, 0, 'sine', .05]]),
+};
+const buzz = p => { if (S.haptics && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+
+/* ================= toasts ================= */
+function toast(html) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = html;
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 1900); setTimeout(() => t.remove(), 2300);
 }
 
-/* ================= shell ================= */
-function header() {
-  const st = liveStreak();
-  return `<header class="top"><div class="wrap">
-    <button class="brand" id="home" aria-label="На главную"><img src="logo.svg" alt="">Пиперлинго</button>
-    <div class="hstats">
-      <div class="hstat fire ${st ? '' : 'off'}" title="Дней подряд">${icon('fire')}${st}</div>
-      <div class="hstat xp" title="Очки опыта">${icon('bolt')}${S.xp}</div>
-      <button class="ibtn" id="theme" title="Светлая / тёмная тема" aria-label="Сменить тему">${icon(curTheme() === 'dark' ? 'sun' : 'moon')}</button>
-      ${S.level ? `<button class="ibtn" id="gear" title="Настройки" aria-label="Настройки">${icon('gear')}</button>` : ''}
-    </div></div></header>`;
-}
-function render(inner) {
-  $app.innerHTML = header() + `<main><div class="wrap">${inner}</div></main>`;
-  wireHeader();
-}
-function wireHeader() {
-  const h = document.getElementById('home'); if (h) h.onclick = () => S.level ? home() : onboarding();
-  const th = document.getElementById('theme');
-  if (th) th.onclick = () => { S.theme = curTheme() === 'dark' ? 'light' : 'dark'; save(); applyTheme(); th.innerHTML = icon(curTheme() === 'dark' ? 'sun' : 'moon'); };
-  const g = document.getElementById('gear'); if (g) g.onclick = settings;
-}
+/* ================= navigation shell ================= */
+const NAV = [
+  { id: 'learn', label: 'Учиться', icon: 'home' },
+  { id: 'rules', label: 'Правила', icon: 'layers' },
+  { id: 'dict', label: 'Словарь', icon: 'book' },
+  { id: 'profile', label: 'Профиль', icon: 'user' },
+];
+const LVL_COLOR = { A1: 'red', A2: 'orange', B1: 'purple', B2: 'blue', C1: 'green' };
+const lvlLabel = id => id === 'C1' ? 'C1–C2' : id;
+let VIEW = 'learn';
 
-/* ================= onboarding ================= */
-function levelList(cur) {
-  return `<div class="lvls">${LEVELS.map(l => `<button class="lvl ${cur === l.id ? 'on' : ''}" data-lvl="${l.id}">
-    <span class="code">${l.id === 'C1' ? 'C1–2' : l.id}</span><span><div class="t">${l.name}</div><div class="d">${l.desc}</div></span></button>`).join('')}</div>`;
+function rail() {
+  const L0 = levelOf(S.level), st = liveStreak(), gp = Math.min(100, Math.round(S.dayXp / S.goal * 100));
+  return `<aside class="rail">
+    <div class="rcard2 streak ${st ? '' : 'off'}"><div class="big">${icon('fire', 'i flame')}<b>${st}</b></div><div><div class="t">${st ? 'дней подряд!' : 'Начни серию'}</div><div class="s">${st ? 'Не прерывай — заходи каждый день' : 'Пройди урок сегодня'}</div></div></div>
+    <div class="rcard2"><div class="rh">Цель дня</div><div class="goalrow">${icon('bolt', 'i bolt')}<div class="pbar"><i style="width:${gp}%"></i></div><span>${S.dayXp}/${S.goal}</span></div>
+      <div class="s">${gp >= 100 ? 'Выполнено — люто! 🌶' : `Осталось ${Math.max(0, S.goal - S.dayXp)} XP`}</div></div>
+    <div class="rcard2"><div class="rh">Твой уровень</div><div class="lvrow"><span class="badge ${LVL_COLOR[L0.id]}">${lvlLabel(L0.id)}</span><div><div class="t">${L0.topic}</div><div class="s">${L0.name}</div></div></div>
+      <button class="link" data-go="profile">Сменить уровень</button></div>
+  </aside>`;
 }
-function onboarding() {
-  let sel = S.level;
-  $app.innerHTML = header() + `<div class="onb">${pepper('happy')}
-    <h1>Здравей! Я Чушко.<br>Какой у тебя уровень болгарского?</h1>
-    <p class="lead">Подберу задания по силам — без того, что ты ещё не проходил(а). Уровень можно поменять в настройках.</p>
-    ${levelList(sel)}</div>
-    <div class="stick"><div class="in"><button class="btn wide" id="next" ${sel ? '' : 'disabled'}>Продолжить</button></div></div>`;
-  wireHeader();
-  $app.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => {
-    sel = b.dataset.lvl; $app.querySelectorAll('.lvl').forEach(x => x.classList.toggle('on', x === b));
-    document.getElementById('next').disabled = false;
-  });
-  document.getElementById('next').onclick = () => { if (!sel) return; S.level = sel; save(); home(); };
+function render(inner, view = VIEW) {
+  VIEW = view;
+  const st = liveStreak(), L0 = levelOf(S.level);
+  const navBtn = (n, cls) => `<button class="${cls} ${VIEW === n.id ? 'on' : ''}" data-go="${n.id}" aria-label="${n.label}">${icon(n.icon)}<span>${n.label}</span></button>`;
+  $app.innerHTML = `<div class="layout">
+    <aside class="side"><button class="brand" data-go="learn"><img src="logo.svg" alt="">Пиперлинго</button>
+      <nav>${NAV.map(n => navBtn(n, 'snav')).join('')}</nav>
+      <button class="snav" id="themeS">${icon(curTheme() === 'dark' ? 'sun' : 'moon')}<span>${curTheme() === 'dark' ? 'Светлая тема' : 'Тёмная тема'}</span></button></aside>
+    <div class="col">
+      <header class="mtop"><button class="chip lv ${LVL_COLOR[L0.id]}" data-go="profile">${lvlLabel(L0.id)}</button>
+        <div class="mstat fire ${st ? '' : 'off'}">${icon('fire')}${st}</div><div class="mstat xp">${icon('bolt')}${S.xp}</div>
+        <button class="ibtn" id="themeM" aria-label="Сменить тему">${icon(curTheme() === 'dark' ? 'sun' : 'moon')}</button></header>
+      <main class="view" id="view">${inner}</main>
+    </div>
+    ${rail()}
+    <nav class="tabbar">${NAV.map(n => navBtn(n, 'tab')).join('')}</nav></div>`;
+  $app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { sfx.tap(); go(b.dataset.go); });
+  const tt = () => { S.theme = curTheme() === 'dark' ? 'light' : 'dark'; save(); applyTheme(); go(VIEW, true); };
+  document.getElementById('themeS').onclick = tt; document.getElementById('themeM').onclick = tt;
 }
-
-/* ================= home ================= */
-function home() {
+function go(view, keepScroll) {
   if (!S.level) return onboarding();
-  const L = levelOf(S.level), li = LEVELS.indexOf(L);
-  const goalP = Math.min(100, Math.round(S.dayXp / S.goal * 100));
-  const left = Math.max(0, S.goal - S.dayXp);
-  const say = goalP >= 100 ? 'Цель на сегодня выполнена — <b>люто</b>! Можно ещё урок для закрепления.'
-    : S.dayXp > 0 ? `Хорошо идёшь! До цели дня осталось <b>${left} XP</b>.`
-    : pick(['Здрасти! Пять минут глаголов — и болгарский станет <b>острее</b>.', 'Добро утро! Глаголы сами себя не выучат. <b>Хайде</b>!', 'Каждый день по чуть-чуть — и всё запомнится. <b>Давай</b>!']);
-  const track = LEVELS.map((l, i) => `${i ? `<div class="ln ${i <= li ? 'done' : ''}"></div>` : ''}<div class="st ${i < li ? 'done' : i === li ? 'cur' : ''}"><div class="dot">${l.id === 'C1' ? 'C' : l.id}</div></div>`).join('');
-  const cards = L.tr.map(id => {
-    const t = TR[id], P = pool(id).length;
-    return `<button class="tcard ${t.color}" data-tr="${id}">
-      <div class="ic">${icon(t.icon)}</div>
-      <h3>${t.title}</h3><p>${t.sub}</p>
-      <div class="row"><span>Пройдено <b>${countSeen(id)}</b> из ${P}</span><span>К повтору <b>${countDue(id)}</b></span></div>
-      <div class="go">Начать урок ${icon('chev')}</div></button>`;
-  }).join('');
-  render(`
-    <div class="greet">${pepper(goalP >= 100 ? 'joy' : 'happy')}<div class="bubble"><div class="say">${say}</div>
-      <div class="goal"><span>Цель дня</span><div class="pbar"><i style="width:${goalP}%"></i></div><span><b>${S.dayXp}</b>/${S.goal} XP</span></div></div></div>
-    <div class="lvlhead"><span class="badge">${L.id === 'C1' ? 'C1–C2' : L.id}</span><div><h2>${L.topic}</h2><div class="sub">${L.name}</div></div>
-      <button class="link" id="chg">Сменить</button></div>
-    <div class="track" aria-hidden="true">${track}</div>
-    <div class="tgrid">${cards}</div>
-    <button class="dictlink" id="rules">${icon('layers')}<span><div class="t">Правила уровня ${L.id === 'C1' ? 'C1–C2' : L.id}</div><div class="s">${(LVL_RULES[S.level] || []).map(l => RULES.filter(r => r.lvl === l).length).reduce((a, b) => a + b, 0)} тем по учебнику: спряжение, аорист, вид</div></span><span class="ar">${icon('chev')}</span></button>
-    <button class="dictlink" id="dict">${icon('book')}<span><div class="t">Словарь глаголов</div><div class="s">${VERBS.length} глаголов с переводом и спряжением</div></span><span class="ar">${icon('chev')}</span></button>`);
-  $app.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => startLesson(b.dataset.tr));
-  document.getElementById('chg').onclick = settings;
-  document.getElementById('dict').onclick = () => dict();
-  document.getElementById('rules').onclick = rulesView;
+  if (!document.querySelector('.endscr')) document.querySelectorAll('.confetti').forEach(c => c.remove());
+  const y = keepScroll ? scrollY : 0;
+  ({ learn: learnView, rules: rulesView, dict: dictView, profile: profileView }[view] || learnView)();
+  scrollTo(0, y);
+}
+const home = () => go('learn');
+
+/* ================= onboarding (3 steps) ================= */
+function onboarding(step = 0, sel = { level: S.level, goal: S.goal || 50 }) {
+  const bar = `<div class="obar"><button class="ibtn" id="oback" aria-label="Назад" ${step ? '' : 'style="visibility:hidden"'}>${icon('back')}</button><div class="pbar g"><i style="width:${(step + 1) / 3 * 100}%"></i></div></div>`;
+  let body = '', can = true;
+  if (step === 0) body = `<div class="ohero">${pepper('joy', 'mascot live')}<h1>Здравей! Я Чушко.</h1><p>Помогу выучить болгарские глаголы — по 5 минут в день, с правилами и разбором ошибок.</p></div>`;
+  if (step === 1) {
+    can = !!sel.level;
+    body = `<div class="oq">${pepper('happy', 'mini-m')}<div class="bub">Какой у тебя уровень болгарского?</div></div>
+      <div class="lvls">${LEVELS.map(l => `<button class="lvl ${sel.level === l.id ? 'on' : ''}" data-lvl="${l.id}"><span class="code ${LVL_COLOR[l.id]}">${lvlLabel(l.id)}</span><span><div class="t">${l.name}</div><div class="d">${l.desc}</div></span></button>`).join('')}</div>`;
+  }
+  if (step === 2) body = `<div class="oq">${pepper('happy', 'mini-m')}<div class="bub">Сколько заниматься каждый день?</div></div>
+      <div class="lvls">${[[20, 'Легко', '≈ 2 урока · 5 минут'], [50, 'Нормально', '≈ 5 уроков · 10 минут'], [100, 'Серьёзно', '≈ 10 уроков · 20 минут']].map(([g, t, d]) =>
+        `<button class="lvl ${sel.goal === g ? 'on' : ''}" data-goal="${g}"><span class="code">${g}<small>XP</small></span><span><div class="t">${t}</div><div class="d">${d}</div></span></button>`).join('')}</div>`;
+  $app.innerHTML = `<div class="onb">${bar}<div class="obody">${body}</div></div>
+    <div class="stick"><div class="in"><button class="btn wide" id="onext" ${can ? '' : 'disabled'}>${step === 0 ? 'Начать' : step === 2 ? 'Поехали!' : 'Продолжить'}</button></div></div>`;
+  document.getElementById('oback').onclick = () => onboarding(step - 1, sel);
+  $app.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { sfx.tap(); sel.level = b.dataset.lvl; onboarding(step, sel); });
+  $app.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { sfx.tap(); sel.goal = +b.dataset.goal; onboarding(step, sel); });
+  document.getElementById('onext').onclick = () => {
+    if (step < 2) return onboarding(step + 1, sel);
+    S.level = sel.level; S.goal = sel.goal; save(); sfx.done(); go('learn');
+  };
 }
 
-/* ================= settings sheet ================= */
-function settings() {
-  const seg = (name, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-k="${name}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const el = document.createElement('div');
-  el.className = 'scrim';
-  el.innerHTML = `<div class="sheet" role="dialog" aria-label="Настройки">
-    <div class="hd"><h3>Настройки</h3><button class="ibtn" id="close" aria-label="Закрыть">${icon('x')}</button></div>
-    <div class="lab">Уровень</div>${levelList(S.level)}
-    <div class="lab">Тема</div>${seg('theme', [['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Как в системе']], S.theme)}
-    <div class="lab">Заданий в уроке</div>${seg('len', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], S.len)}
-    <div class="lab">Какие глаголы</div>${seg('conj', [['all', 'Все'], ['1', '1 спр.'], ['2', '2 спр.'], ['3', '3 спр.']], S.conj)}
-    <div class="lab">Цель дня</div>${seg('goal', [[20, '20 XP'], [50, '50 XP'], [100, '100 XP']], S.goal)}
-    <div class="danger"><button id="reset">Сбросить прогресс</button></div></div>`;
-  document.body.appendChild(el);
-  const close = () => { el.remove(); home(); };
-  el.onclick = e => { if (e.target === el) close(); };
-  el.querySelector('#close').onclick = close;
-  el.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => {
-    S.level = b.dataset.lvl; save(); el.querySelectorAll('.lvl').forEach(x => x.classList.toggle('on', x === b));
-  });
-  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-    const k = b.dataset.k; S[k] = ['len', 'goal'].includes(k) ? +b.dataset.v : b.dataset.v; save();
-    b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    if (k === 'theme') { applyTheme(); wireHeaderIcon(); }
-  });
-  const rb = el.querySelector('#reset');
-  rb.onclick = () => {
-    if (!rb.dataset.armed) { rb.dataset.armed = 1; rb.textContent = 'Нажми ещё раз — весь прогресс удалится'; return; }
-    const keep = { theme: S.theme, level: S.level }; S = Object.assign(defaults(), keep); save(); close();
-  };
-  document.addEventListener('keydown', function onEsc(e) { if (e.key === 'Escape' && document.body.contains(el)) { close(); document.removeEventListener('keydown', onEsc); } });
+/* ================= learning path ================= */
+const UNIT = ['a', 'b', 'a', 'b', 'chest', 'a', 'b', 'a', 'b', 'trophy'];
+const OFF = [0, 52, 78, 52, 0, -52, -78, -52, 0, 0];
+const prog = () => (S.prog && S.prog[S.level]) || 0;
+const NODE_IC = { chest: 'chest', trophy: 'trophy' };
+function nodeInfo(type) {
+  const L0 = levelOf(S.level);
+  if (type === 'a') return { tids: [L0.tr[0]], ...TR[L0.tr[0]] };
+  if (type === 'b') return { tids: [L0.tr[1]], ...TR[L0.tr[1]] };
+  if (type === 'trophy') return { tids: L0.tr, title: 'Повторение раздела', sub: 'Задания из обоих тренажёров вперемешку' };
+  return { title: 'Сундук', sub: 'Бонус за старание: +20 XP' };
 }
-function wireHeaderIcon() { const th = document.getElementById('theme'); if (th) th.innerHTML = icon(curTheme() === 'dark' ? 'sun' : 'moon'); }
+function learnView() {
+  const L0 = levelOf(S.level), done = prog(), unit = Math.floor(done / UNIT.length), pos = done % UNIT.length, col = LVL_COLOR[L0.id];
+  const nodes = UNIT.map((type, k) => {
+    const state = k < pos ? 'done' : k === pos ? 'cur' : 'lock', info = nodeInfo(type);
+    const ic = NODE_IC[type] || (type === 'a' ? TR[L0.tr[0]].icon : TR[L0.tr[1]].icon);
+    return `<div class="nrow" style="--x:${OFF[k]}px">
+      ${state === 'cur' ? `<div class="ntip">${type === 'chest' ? 'ОТКРОЙ!' : 'НАЧАТЬ'}</div>` : ''}
+      <button class="node ${state} ${type}" data-k="${k}" aria-label="${esc(info.title)}">${state === 'done' && type !== 'chest' ? icon('check') : icon(ic)}</button></div>`;
+  }).join('');
+  const gp = Math.min(100, Math.round(S.dayXp / S.goal * 100));
+  render(`
+    <div class="unit ${col}"><div><div class="uk">${lvlLabel(L0.id)} · Раздел ${unit + 1}</div><h2>${L0.topic}</h2><div class="us">${L0.name} · ${pos}/${UNIT.length} шагов</div></div>
+      <button class="ubtn" data-go="rules">${icon('layers')}<span>Правила</span></button></div>
+    <div class="mgoal"><div class="pbar"><i style="width:${gp}%"></i></div><span>${icon('bolt')}${S.dayXp}/${S.goal} XP</span></div>
+    <div class="path ${col}">${nodes}
+      <div class="pmascot" style="--y:${pos >= 5 ? 62 : 12}%">${pepper(pos >= 5 ? 'joy' : 'happy', 'mascot live')}</div></div>
+    <div class="unit next"><div><div class="uk">${lvlLabel(L0.id)} · Раздел ${unit + 2}</div><h2>Дальше по пути</h2><div class="us">Откроется после «Повторения раздела»</div></div>${icon('lock')}</div>`, 'learn');
+  $app.querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); nodePop(b, +b.dataset.k); });
+  document.getElementById('view').onclick = () => document.querySelector('.pop')?.remove();
+  const cur = $app.querySelector('.node.cur');
+  if (cur && !ss.get('pl-scrolled')) { ss.set('pl-scrolled', 1); cur.scrollIntoView({ block: 'center' }); }
+}
+function nodePop(btn, k) {
+  document.querySelector('.pop')?.remove();
+  const pos = prog() % UNIT.length, type = UNIT[k], info = nodeInfo(type), state = k < pos ? 'done' : k === pos ? 'cur' : 'lock';
+  sfx.tap();
+  if (state === 'lock') { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); buzz(30); return toast('Сначала пройди предыдущие шаги'); }
+  if (type === 'chest') {
+    if (state === 'done') return toast('Этот сундук уже открыт');
+    S.xp += 20; S.dayXp += 20; S.prog = S.prog || {}; S.prog[S.level] = prog() + 1; save();
+    sfx.chest(); buzz([20, 40, 20]); confetti(); toast(`${icon('bolt')} +20 XP — сундук открыт!`); return learnView();
+  }
+  const p = document.createElement('div');
+  p.className = 'pop ' + (state === 'done' ? 'done' : LVL_COLOR[S.level]);
+  p.innerHTML = `<div class="pp-t">${esc(info.title)}</div><div class="pp-s">${esc(info.sub)}</div>
+    <button class="btn wide ${state === 'done' ? 'ghost' : 'white'}">${state === 'done' ? 'Повторить' : 'Начать'}</button>`;
+  btn.parentElement.appendChild(p);
+  p.onclick = e => e.stopPropagation();
+  p.querySelector('button').onclick = () => startLesson(info.tids, state === 'cur');
+}
+
+/* ================= rules ================= */
+function rulesView() {
+  const lv = LVL_RULES[S.level] || ['A1'], cur = lv[0], review = S.level === 'B2' || S.level === 'C1';
+  const card = (r, open) => `<details class="rcard" ${open ? 'open' : ''}><summary><span class="rnum ${LVL_COLOR[r.lvl]}">${RULES.filter(x => x.lvl === r.lvl).indexOf(r) + 1}</span><span class="rt1">${esc(r.title)}</span>${icon('chev', 'i chev')}</summary><div class="rbody">${r.html}</div></details>`;
+  const sect = (l, i) => `<h3 class="rsec">${l} · ${TOPIC[l]}${i && !review ? ' <span>повторение</span>' : ''}</h3>${RULES.filter(r => r.lvl === l).map((r, k) => card(r, !review && i === 0 && k === 0)).join('')}`;
+  render(`<h1 class="vtitle">Правила</h1><p class="rintro">${review ? 'На твоём уровне — повторение всех тем о глаголе.' : `Сначала — темы уровня ${cur}, ниже — то, что уже пройдено.`}</p>${lv.map(sect).join('')}`, 'rules');
+}
 
 /* ================= dictionary ================= */
-function dict() {
-  render(`<div class="dhead"><button class="ibtn" id="back" aria-label="Назад">${icon('back')}</button><h2>Словарь глаголов</h2></div>
-    <input class="search" id="q" placeholder="Поиск по-болгарски или по-русски" autocomplete="off">
-    <div class="vlist" id="vl"></div>`);
-  document.getElementById('back').onclick = home;
+function dictView() {
+  render(`<h1 class="vtitle">Словарь</h1>
+    <div class="searchw">${icon('search')}<input class="search" id="q" placeholder="Поиск по-болгарски или по-русски" autocomplete="off"></div>
+    <div class="vlist" id="vl"></div>`, 'dict');
   const tb = (h, f) => f ? `<div class="tb"><div class="h">${h}</div><div>${f.map((x, i) => `<i>${PRON[i].split('/')[0]}</i>${esc(x)}`).join('<br>')}</div></div>` : '';
   const strength = v => Math.max(0, ...Object.keys(S.items).filter(k => k.endsWith(':' + v.id)).map(k => S.items[k].b));
   const draw = () => {
@@ -451,7 +504,7 @@ function dict() {
     const rows = VERBS.filter(v => !q || norm(v.nsv + ' ' + v.sv + ' ' + v.aor + ' ' + v.ru).includes(q));
     document.getElementById('vl').innerHTML = rows.slice(0, 120).map(v => {
       const b = strength(v);
-      return `<details class="vitem"><summary><span class="cj" title="${esc(v.P ? CLS[v.pc] : String(v.c) + ' спряжение')}">${v.P && v.pc !== 'X' ? clsNum(v) : v.c}</span>
+      return `<details class="vitem"><summary><span class="cj" title="${esc(v.P ? CLS[v.pc] : v.c + ' спряжение')}">${v.P && v.pc !== 'X' ? clsNum(v) : v.c}</span>
         <span><div class="f3">${esc(v.nsv)}<span>·</span>${esc(v.sv)}<span>·</span>${esc(v.aor)}</div><div class="ru">${esc(v.ru)}</div></span>
         <span class="dots">${[1, 2, 3, 4, 5].map(i => `<i class="${b >= i ? 'on' : ''}"></i>`).join('')}</span></summary>
         <div class="vdet">${v.P ? tb('Настоящее время · ' + esc(v.P[0]) + ' · ' + CLS[v.pc], v.P) + tb('Аорист · ' + esc(v.AO[0]), v.AO) : '<div class="tb">Безличный глагол: обычно только 3 лицо.</div>'}</div></details>`;
@@ -461,13 +514,55 @@ function dict() {
   document.getElementById('q').oninput = draw;
 }
 
+/* ================= profile & settings ================= */
+function profileView() {
+  const L0 = levelOf(S.level);
+  const seen = new Set(Object.keys(S.items).map(k => k.split(':')[1])).size;
+  const strong = new Set(Object.keys(S.items).filter(k => S.items[k].b >= 4).map(k => k.split(':')[1])).size;
+  const seg = (name, opts, cur) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-k="${name}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const sw = (k, label, sub) => `<label class="swrow"><span><div class="t">${label}</div><div class="s">${sub}</div></span><input type="checkbox" data-sw="${k}" ${S[k] ? 'checked' : ''}><i class="sw"></i></label>`;
+  render(`<div class="phead">${pepper('joy', 'mascot live')}<div><h1 class="vtitle">Профиль</h1><div class="s">Уровень ${lvlLabel(L0.id)} · ${L0.name}</div></div></div>
+    <div class="pstats">
+      <div class="ps">${icon('fire', 'i c-or')}<div><b>${liveStreak()}</b><span>дней подряд</span></div></div>
+      <div class="ps">${icon('bolt', 'i c-gd')}<div><b>${S.xp}</b><span>всего XP</span></div></div>
+      <div class="ps">${icon('book', 'i c-bl')}<div><b>${seen}</b><span>глаголов начато</span></div></div>
+      <div class="ps">${icon('check', 'i c-gr')}<div><b>${strong}</b><span>выучено крепко</span></div></div></div>
+    <h3 class="rsec">Уровень</h3>
+    <div class="lvls">${LEVELS.map(l => `<button class="lvl ${S.level === l.id ? 'on' : ''}" data-lvl="${l.id}"><span class="code ${LVL_COLOR[l.id]}">${lvlLabel(l.id)}</span><span><div class="t">${l.name}</div><div class="d">${l.desc}</div></span></button>`).join('')}</div>
+    <h3 class="rsec">Настройки</h3>
+    <div class="setcard">
+      <div class="lab">Тема</div>${seg('theme', [['light', 'Светлая'], ['dark', 'Тёмная'], ['auto', 'Как в системе']], S.theme)}
+      <div class="lab">Цель дня</div>${seg('goal', [[20, '20 XP'], [50, '50 XP'], [100, '100 XP']], S.goal)}
+      <div class="lab">Заданий в уроке</div>${seg('len', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], S.len)}
+      <div class="lab">Какие глаголы</div>${seg('conj', [['all', 'Все'], ['1', '1 спр.'], ['2', '2 спр.'], ['3', '3 спр.']], S.conj)}
+      ${sw('sound', 'Звуки', 'Сигналы верного и неверного ответа')}
+      ${sw('haptics', 'Вибрация', 'На телефоне при ответе')}
+    </div>
+    <div class="danger"><button id="reset">Сбросить прогресс</button></div>`, 'profile');
+  $app.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { S.level = b.dataset.lvl; save(); sfx.tap(); toast(`Уровень ${lvlLabel(S.level)} — путь обновлён`); go('profile', true); });
+  $app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; S[k] = ['len', 'goal'].includes(k) ? +b.dataset.v : b.dataset.v; save(); sfx.tap();
+    if (k === 'theme') applyTheme();
+    go('profile', true);
+  });
+  $app.querySelectorAll('[data-sw]').forEach(c => c.onchange = () => { S[c.dataset.sw] = c.checked; save(); if (c.checked) { sfx.ok(); buzz(20); } });
+  const rb = document.getElementById('reset');
+  rb.onclick = () => {
+    if (!rb.dataset.armed) { rb.dataset.armed = 1; rb.textContent = 'Нажми ещё раз — весь прогресс удалится'; return; }
+    const keep = { theme: S.theme, level: S.level, goal: S.goal, sound: S.sound, haptics: S.haptics }; S = Object.assign(defaults(), keep); save(); go('learn');
+  };
+}
+
 /* ================= lesson ================= */
 let L = null;
-function startLesson(tid) {
-  document.querySelectorAll('.confetti').forEach(c => c.remove());
-  const qs = buildSession(tid);
-  if (!qs.length) return;
-  L = { tid, qs, i: 0, total: qs.length, done: 0, right: 0, combo: 0, xp: 0, mistakes: [], copies: new Set(), state: 'ask' };
+function startLesson(tids, fromNode) {
+  document.querySelectorAll('.confetti, .pop').forEach(c => c.remove());
+  tids = [].concat(tids);
+  let qs;
+  if (tids.length > 1) { const half = Math.ceil(S.len / 2); qs = shuffle(tids.flatMap(t => buildSession(t).slice(0, half))).slice(0, S.len); }
+  else qs = buildSession(tids[0]);
+  if (!qs.length) return toast('Нет глаголов для этого фильтра');
+  L = { tid: tids[0], tids, fromNode: !!fromNode, qs, i: 0, total: qs.length, done: 0, right: 0, combo: 0, xp: 0, mistakes: [], copies: new Set(), state: 'ask' };
   renderQ();
 }
 function frame(body) {
@@ -615,9 +710,9 @@ function check(q) {
   }
   const key = tkey(q.tid);
   if (!L.copies.has(L.i)) grade(key, v, ok);
-  if (ok) { L.right++; L.combo++; L.xp += 10 + (L.combo >= 5 ? 5 : 0); }
+  if (ok) { L.right++; L.combo++; L.xp += 10 + (L.combo >= 5 ? 5 : 0); sfx.ok(); buzz(15); }
   else {
-    L.combo = 0;
+    L.combo = 0; sfx.bad(); buzz([40, 60, 40]);
     if (!L.mistakes.includes(v)) L.mistakes.push(v);
     if (!L.copies.has(L.i)) { const cp = makeQ(q.tid, v); cp.isNew = false; L.qs.push(cp); L.copies.add(L.qs.length - 1); L.total++; }
     lesson.querySelector('.l-body').classList.add('shake');
@@ -650,20 +745,30 @@ function endLesson(quit) {
   document.querySelector('.lesson')?.remove();
   if (canSpeak) try { speechSynthesis.cancel(); } catch (e) {}
   S.xp += L.xp; S.dayXp += L.xp;
-  if (!quit || L.done >= 5) { const t = today(); if (S.lastDay !== t) { S.streak = S.lastDay === t - 1 ? S.streak + 1 : 1; S.lastDay = t; } }
+  const t = today(), before = liveStreak();
+  if (!quit || L.done >= 5) { if (S.lastDay !== t) { S.streak = S.lastDay === t - 1 ? S.streak + 1 : 1; S.lastDay = t; } }
+  if (!quit && L.fromNode) { S.prog = S.prog || {}; S.prog[S.level] = prog() + 1; }
   save();
   if (quit) { L = null; return home(); }
-  const acc = Math.round(L.right / Math.max(1, L.done) * 100), tid = L.tid, mist = L.mistakes, xp = L.xp;
+  const acc = Math.round(L.right / Math.max(1, L.done) * 100), tids = L.tids, mist = L.mistakes, xp = L.xp, grew = liveStreak() > before;
   L = null;
-  render(`<div class="end">${pepper('joy')}
-    <h2>${acc >= 90 ? 'Люто! Урок пройден! 🌶' : acc >= 60 ? 'Добре! Урок пройден!' : 'Урок пройден — завтра будет лучше!'}</h2>
-    <div class="tiles"><div class="tile"><div class="h">Опыт</div><div class="v">+${xp} XP</div></div>
-      <div class="tile g"><div class="h">Точность</div><div class="v">${acc}%</div></div>
-      <div class="tile b"><div class="h">Серия</div><div class="v">${liveStreak()} дн.</div></div></div>
+  sfx.done(); buzz([30, 50, 30]);
+  const el = document.createElement('div'); el.className = 'endscr';
+  el.innerHTML = `<div class="end">${pepper('joy', 'mascot live')}
+    <h2>${acc >= 90 ? 'Люто! Урок пройден!' : acc >= 60 ? 'Добре! Урок пройден!' : 'Урок пройден!'}</h2>
+    <p class="esub">${acc >= 90 ? 'Почти без ошибок — так держать.' : acc >= 60 ? 'Хороший результат. Ошибки вернутся в повторении.' : 'Ошибки — это нормально: эти глаголы скоро вернутся на повторение.'}</p>
+    <div class="tiles"><div class="tile"><div class="h">Опыт</div><div class="v">${icon('bolt')}${xp}</div></div>
+      <div class="tile g"><div class="h">Точность</div><div class="v">${icon('check')}${acc}%</div></div>
+      <div class="tile b"><div class="h">Серия</div><div class="v">${icon('fire')}${liveStreak()}</div></div></div>
+    ${grew ? `<div class="streakup">${icon('fire', 'i flame')} Серия: ${liveStreak()} ${liveStreak() === 1 ? 'день' : 'дн.'} — приходи завтра!</div>` : ''}
     ${mist.length ? `<div class="mist"><div class="lab">Повтори эти глаголы</div>${mist.map(v => `<div class="row"><div><b>${esc(v.nsv)}</b> — ${esc(v.sv)} — ${esc(v.aor)}</div><div class="r">${esc(v.ru)}</div></div>`).join('')}</div>` : ''}
-    <div class="endbtns"><button class="btn ghost" id="h2">На главную</button><button class="btn" id="again">Ещё урок</button></div></div>`);
-  document.getElementById('h2').onclick = home;
-  document.getElementById('again').onclick = () => startLesson(tid);
+    </div><div class="stick"><div class="in endbtns"><button class="btn ghost" id="again">Ещё раз</button><button class="btn" id="cont">Продолжить</button></div></div>`;
+  document.body.appendChild(el);
+  home();
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
+  el.querySelector('#cont').onclick = close;
+  el.querySelector('#again').onclick = () => { el.remove(); startLesson(tids, false); };
+  setTimeout(() => el.querySelector('#cont').focus(), 50);
   confetti();
 }
 function confetti() {
@@ -681,5 +786,14 @@ function confetti() {
 
 if (canSpeak) try { speechSynthesis.getVoices(); } catch (e) {}
 window.PL = { diagPresent, diagAorist, diagSentence, presentJS };
-S.level ? home() : onboarding();
+S.prog = S.prog || {};
+if (S.sound === undefined) S.sound = true;
+if (S.haptics === undefined) S.haptics = true;
+S.level ? go('learn') : onboarding();
+const sp = document.getElementById('splash');
+if (sp) setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 450); }, ss.get('pl-splash') ? 0 : 900);
+ss.set('pl-splash', 1);
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 }
