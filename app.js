@@ -174,17 +174,17 @@ const countSeen = tid => { const k = tkey(tid); return pool(tid).filter(v => ite
 const mini = (forms, cur, pron = true) => `<span class="mini">${forms.map((f, i) => `<span class="${i === cur ? 'cur' : ''}">${pron ? `<i>${PRON[i].split('/')[0]}</i>` : ''}${esc(f)}</span>`).join('')}</span>`;
 function presRule(cls, forms) {
   const r = {
-    A: '<b>I спряжение</b> (урок 5): аз <b>-а/-я</b>, ти <b>-еш</b>, той <b>-е</b>, ние <b>-ем</b>, вие <b>-ете</b>, те <b>-ат/-ят</b>.',
-    B: '<b>II спряжение</b> (урок 5): аз <b>-а/-я</b>, ти <b>-иш</b>, той <b>-и</b>, ние <b>-им</b>, вие <b>-ите</b>, те <b>-ат/-ят</b>.',
-    C: '<b>III спряжение</b> (урок 3): окончания к основе на а/я — <b>-м, -ш, —, -ме, -те, -т</b>.',
-    X: '<b>Особый глагол I спряжения</b> (урок 5) — его формы учим наизусть.'
+    A: '<b>I спряжение</b>: аз <b>-а/-я</b>, ти <b>-еш</b>, той <b>-е</b>, ние <b>-ем</b>, вие <b>-ете</b>, те <b>-ат/-ят</b>.',
+    B: '<b>II спряжение</b>: аз <b>-а/-я</b>, ти <b>-иш</b>, той <b>-и</b>, ние <b>-им</b>, вие <b>-ите</b>, те <b>-ат/-ят</b>.',
+    C: '<b>III спряжение</b>: окончания к основе на а/я — <b>-м, -ш, —, -ме, -те, -т</b>.',
+    X: '<b>Особый глагол I спряжения</b> — его формы учим наизусть.'
   }[cls] || '';
   let alt = '';
-  if (cls === 'A' && forms[1].slice(0, -3) !== forms[0].slice(0, -1)) alt = /ляз/.test(forms[0]) ? ` Чередование «променливо я» (урок 10): <b>${esc(forms[0])} → ${esc(forms[1])}</b>.` : ` Чередование перед -е (урок 5): <b>${esc(forms[0])} → ${esc(forms[1])}</b> (к → ч, г → ж).`;
+  if (cls === 'A' && forms[1].slice(0, -3) !== forms[0].slice(0, -1)) alt = /ляз/.test(forms[0]) ? ` Чередование «променливо я»: <b>${esc(forms[0])} → ${esc(forms[1])}</b>.` : ` Чередование перед -е: <b>${esc(forms[0])} → ${esc(forms[1])}</b> (к → ч, г → ж).`;
   return r + alt;
 }
 function aorRule(v, forms) {
-  let r = 'Аорист (урок 23): аз <b>-х</b>, ти / той — <b>без -х</b>, ние <b>-хме</b>, вие <b>-хте</b>, те <b>-ха</b>.';
+  let r = 'Аорист: аз <b>-х</b>, ти / той — <b>без -х</b>, ние <b>-хме</b>, вие <b>-хте</b>, те <b>-ха</b>.';
   return r + (v.r ? `<br>${v.r}` : '');
 }
 function aspectNote(v) {
@@ -198,12 +198,12 @@ function aspectNote(v) {
 function sentenceWhy(v, s) {
   const kind = s.t[0], i = pidx(s.t);
   let h = '';
-  if (kind === 'a') h += `<p><span class="lbl">время</span><b>Аорист</b> — одно законченное действие или цепочка действий в прошлом (урок 23).</p>`;
+  if (kind === 'a') h += `<p><span class="lbl">время</span><b>Аорист</b> — одно законченное действие или цепочка действий в прошлом.</p>`;
   else if (kind === 'p') h += S.level === 'A1' ? `<p><span class="lbl">время</span><b>Настоящее время</b>: глагол согласуется с тем, кто действует.</p>`
-    : `<p><span class="lbl">время</span><b>Настоящее время</b> — в нём употребляется <b>НСВ</b>: действие сейчас или регулярно (урок 10).</p>`;
-  else h += S.level === 'A1' ? `<p><span class="lbl">время</span>После <b>да</b> глагол стоит в <b>настоящем времени</b> и в том же лице (урок 10).</p>`
-    : /(^|\s)ще\s/i.test(s.x) ? `<p><span class="lbl">время</span><b>ще + настоящее время</b> — будущее; для одного законченного действия берём <b>СВ</b> (урок 18).</p>`
-    : `<p><span class="lbl">время</span>В <b>да-конструкции</b> и после <b>ако, когато</b> — настоящее время, чаще <b>СВ</b>: одно законченное действие (урок 10).</p>`;
+    : `<p><span class="lbl">время</span><b>Настоящее время</b> — в нём употребляется <b>НСВ</b>: действие сейчас или регулярно.</p>`;
+  else h += S.level === 'A1' ? `<p><span class="lbl">время</span>После <b>да</b> глагол стоит в <b>настоящем времени</b> и в том же лице.</p>`
+    : /(^|\s)ще\s/i.test(s.x) ? `<p><span class="lbl">время</span><b>ще + настоящее время</b> — будущее; для одного законченного действия берём <b>СВ</b>.</p>`
+    : `<p><span class="lbl">время</span>В <b>да-конструкции</b> и после <b>ако, когато</b> — настоящее время, чаще <b>СВ</b>: одно законченное действие.</p>`;
   h += `<p><span class="lbl">лицо</span>${PERS[i]}</p>`;
   if (s.f) h += `<p><span class="lbl">${esc(kind === 's' ? 'да ' + s.b : s.b)}</span>${mini(s.f, i)}</p>`;
   if (kind === 'a' && v.r) h += `<p><span class="lbl">правило</span>${v.r}</p>`;
@@ -216,8 +216,9 @@ function sentenceWhy(v, s) {
 /* ================= textbook rules & error diagnosis ================= */
 const RULES = window.RULES || [];
 const ruleById = id => RULES.find(r => r.id === id);
+const TOPIC = { A1: 'Настоящее время', A2: 'Прошедшее время — аорист', B1: 'Вид глагола, да-конструкция, будущее время' };
 const LVL_RULES = { A1: ['A1'], A2: ['A2', 'A1'], B1: ['B1', 'A2', 'A1'], B2: ['B1', 'A2', 'A1'], C1: ['B1', 'A2', 'A1'] };
-const rlink = id => { const r = ruleById(id); return r ? `<button class="rlink" data-rule="${id}">${icon('book')}<span>${esc(r.title)} · урок ${r.lesson}</span></button>` : ''; };
+const rlink = id => { const r = ruleById(id); return r ? `<button class="rlink" data-rule="${id}">${icon('book')}<span>${esc(r.title)}</span></button>` : ''; };
 const rlinks = ids => { const u = [...new Set(ids.filter(Boolean))]; return u.length ? `<div class="rlinks">${u.map(rlink).join('')}</div>` : ''; };
 const CLS_RULE = { A: 'c1', B: 'c2', C: 'c3', X: 'c1' };
 const CLSN = { A: 'I', B: 'II', C: 'III' };
@@ -234,8 +235,8 @@ function presentJS(form, cls, noAlt) {
   return [form, st2 + e + 'ш', st2 + e, st2 + e + 'м', st2 + e + 'те', st + (last === 'а' ? 'ат' : 'ят')];
 }
 function stemWhy(base, cls) {
-  if (cls === 'C') return 'словарная форма на <b>-м</b> (урок 3)';
-  if (cls === 'X') return 'особый глагол, формы учим наизусть (урок 5)';
+  if (cls === 'C') return 'словарная форма на <b>-м</b>';
+  if (cls === 'X') return 'особый глагол, формы учим наизусть';
   const pre = base.slice(-2, -1), end = base.slice(-1);
   if (end === 'я' && 'аеиоуъюя'.includes(pre)) return pre === 'о' ? 'основа на j после <b>о</b> → II спряжение (броя, строя)' : 'основа на j после гласного → I спряжение (пея, пия, мечтая)';
   if ('жшчщ'.includes(pre)) return cls === 'A' ? 'основа на шипящий с ударением не на окончании → I спряжение (пиша, плача, бърша)' : 'основа на шипящий → II спряжение (държа, уча, грижа се)';
@@ -249,16 +250,16 @@ function diagPresent(base, cls, forms, idx, g) {
   for (const c of ['A', 'B', 'C']) {
     if (c === cls) continue;
     const alt = presentJS(base, c);
-    if (alt && alt[idx] === g) return [`«${esc(g)}» — окончание <b>${CLSN[c]} спряжения</b>. Но «${esc(base)}» — <b>${CLSN[cls] || 'I'} спряжения</b>: ${stemWhy(base, cls)}. Подсказка из урока 5: сравни с русским — «пишет / пише», «говорит / говори».`];
+    if (alt && alt[idx] === g) return [`«${esc(g)}» — окончание <b>${CLSN[c]} спряжения</b>. Но «${esc(base)}» — <b>${CLSN[cls] || 'I'} спряжения</b>: ${stemWhy(base, cls)}. Подсказка: сравни с русским — «пишет / пише», «говорит / говори».`];
   }
   if (cls === 'A') {
     const na = presentJS(base, 'A', true);
     if (na && na[idx] === g && g !== forms[idx]) {
-      const what = /ляз/.test(base) ? '«променливо я»: в корне -ляз- перед слогом с е пишется <b>е</b> (вляза — влезеш), урок 10' : 'перед <b>-е</b> согласный меняется: <b>к → ч</b>, <b>г → ж</b> (пека — печеш, мога — можеш), урок 5';
+      const what = /ляз/.test(base) ? '«променливо я»: в корне -ляз- перед слогом с е пишется <b>е</b> (вляза — влезеш)' : 'перед <b>-е</b> согласный меняется: <b>к → ч</b>, <b>г → ж</b> (пека — печеш, мога — можеш)';
       return [`Забыто чередование: ${what}.`];
     }
   }
-  if (cls === 'X') return [`«${esc(base)}» — особый глагол I спряжения, его формы надо выучить (урок 5): ${esc(forms.join(', '))}.`];
+  if (cls === 'X') return [`«${esc(base)}» — особый глагол I спряжения, его формы надо выучить: ${esc(forms.join(', '))}.`];
   return [`Для <b>${PRON[idx]}</b> в ${CLSN[cls]} спряжении окончание <b>${END[cls][idx]}</b>: ${esc(forms[idx])}.`];
 }
 function diagAorist(forms, idx, g, v) {
@@ -266,14 +267,14 @@ function diagAorist(forms, idx, g, v) {
   const pi = forms.indexOf(g), out = [];
   if (pi >= 0 && pi !== idx) {
     out.push(`«${esc(g)}» — это форма для <b>${PRON[pi]}</b>, а нужна для <b>${PRON[idx]}</b>: <b>${esc(forms[idx])}</b>.`);
-    if (pi === 0 && (idx === 1 || idx === 2)) out.push('Во 2-м и 3-м лице ед. ч. у аориста <b>нет окончания -х</b> (урок 23).');
+    if (pi === 0 && (idx === 1 || idx === 2)) out.push('Во 2-м и 3-м лице ед. ч. у аориста <b>нет окончания -х</b>.');
     return out;
   }
   if ((idx === 1 || idx === 2) && /ох$/.test(forms[0])) {
-    if (g === forms[0].slice(0, -1)) return ['Суффикс <b>-о-</b> во 2-м и 3-м лице ед. ч. меняется на <b>-е-</b>: ' + esc(forms[0]) + ' → <b>' + esc(forms[1]) + '</b> (урок 23).'];
-    if (g === forms[0].slice(0, -2) + 'е' && g !== forms[1]) return [`Здесь ещё чередование в корне (урок 23): ${/ляз/.test(forms[0]) ? '-ляз- → <b>-лез-</b>' : /як/.test(forms[0]) ? '-ляк-/-сяк- → <b>-леч-/-сеч-</b>' : '<b>к → ч</b> перед е'}: <b>${esc(forms[1])}</b>.`];
+    if (g === forms[0].slice(0, -1)) return ['Суффикс <b>-о-</b> во 2-м и 3-м лице ед. ч. меняется на <b>-е-</b>: ' + esc(forms[0]) + ' → <b>' + esc(forms[1]) + '</b>.'];
+    if (g === forms[0].slice(0, -2) + 'е' && g !== forms[1]) return [`Здесь ещё чередование в корне: ${/ляз/.test(forms[0]) ? '-ляз- → <b>-лез-</b>' : /як/.test(forms[0]) ? '-ляк-/-сяк- → <b>-леч-/-сеч-</b>' : '<b>к → ч</b> перед е'}: <b>${esc(forms[1])}</b>.`];
   }
-  if (/х$/.test(g) && idx !== 0 && idx < 3) return ['Во 2-м и 3-м лице ед. ч. у аориста <b>нет окончания -х</b> (урок 23).'];
+  if (/х$/.test(g) && idx !== 0 && idx < 3) return ['Во 2-м и 3-м лице ед. ч. у аориста <b>нет окончания -х</b>.'];
   out.push(`Окончание аориста для <b>${PRON[idx]}</b>: <b>${AOR_END[idx]}</b> → ${esc(forms[idx])}.`);
   if (v && v.r) out.push(v.r);
   return out;
@@ -286,10 +287,10 @@ function diagSentence(v, s, given) {
     const pi = s.f.indexOf(g);
     return [`«${esc(g)}» — форма для <b>${PRON[pi]}</b>. Посмотри, кто действует: здесь <b>${PERS[i]}</b>.`];
   }
-  if (kind === 'p' && PS.includes(g)) return [`Это совершенный вид (да ${esc(v.A[1][0])}). В обычном настоящем времени — действие сейчас или регулярно — нужен <b>НСВ</b> (урок 10).`];
-  if (kind === 's' && P.includes(g)) return [`Это несовершенный вид. После <b>да / ще / ако / когато</b> здесь одно законченное действие → <b>СВ</b>: ${esc(s.b)} (урок 10).`];
+  if (kind === 'p' && PS.includes(g)) return [`Это совершенный вид (да ${esc(v.A[1][0])}). В обычном настоящем времени — действие сейчас или регулярно — нужен <b>НСВ</b>.`];
+  if (kind === 's' && P.includes(g)) return [`Это несовершенный вид. После <b>да / ще / ако / когато</b> здесь одно законченное действие → <b>СВ</b>: ${esc(s.b)}.`];
   if (kind !== 'a' && AO.includes(g)) return ['Это аорист — прошедшее время. А здесь действие не в прошлом, нужно <b>настоящее время</b>.'];
-  if (kind === 'a' && (P.includes(g) || PS.includes(g))) return ['Это настоящее время. Здесь <b>одно законченное действие в прошлом</b> → аорист (урок 23). Подсказки: вчера, снощи, миналата седмица.'];
+  if (kind === 'a' && (P.includes(g) || PS.includes(g))) return ['Это настоящее время. Здесь <b>одно законченное действие в прошлом</b> → аорист. Подсказки: вчера, снощи, миналата седмица.'];
   if (kind !== 'a' && s.c && s.f) return diagPresent(s.b, s.c, s.f, i, g);
   if (kind === 'a' && s.f) return diagAorist(s.f, i, g, v);
   return [];
@@ -299,7 +300,7 @@ const diagHtml = list => list.length ? `<div class="diag">${list.map(x => `<p>${
 function openRule(id) {
   const r = ruleById(id); if (!r) return;
   const el = document.createElement('div'); el.className = 'scrim';
-  el.innerHTML = `<div class="sheet rule" role="dialog" aria-label="${esc(r.title)}"><div class="hd"><div><div class="rmeta">${r.lvl} · урок ${r.lesson}</div><h3>${esc(r.title)}</h3></div>
+  el.innerHTML = `<div class="sheet rule" role="dialog" aria-label="${esc(r.title)}"><div class="hd"><div><div class="rmeta">${r.lvl} · ${esc(TOPIC[r.lvl])}</div><h3>${esc(r.title)}</h3></div>
     <button class="ibtn" aria-label="Закрыть">${icon('x')}</button></div><div class="rbody">${r.html}</div></div>`;
   document.body.appendChild(el);
   const close = () => el.remove();
@@ -311,14 +312,14 @@ const wireRules = root => root.querySelectorAll('[data-rule]').forEach(b => b.on
 function rulesView() {
   const lv = LVL_RULES[S.level] || ['A1'], cur = lv[0];
   const review = S.level === 'B2' || S.level === 'C1';
-  const card = (r, open) => `<details class="rcard" ${open ? 'open' : ''}><summary><span class="rnum"><small>урок</small>${r.lesson}</span><span class="rt1">${esc(r.title)}</span><span class="rlv">${r.lvl}</span>${icon('chev', 'i chev')}</summary><div class="rbody">${r.html}</div></details>`;
+  const card = (r, open) => `<details class="rcard" ${open ? 'open' : ''}><summary><span class="rnum">${RULES.filter(x => x.lvl === r.lvl).indexOf(r) + 1}</span><span class="rt1">${esc(r.title)}</span><span class="rlv">${r.lvl}</span>${icon('chev', 'i chev')}</summary><div class="rbody">${r.html}</div></details>`;
   const sect = (l, i) => {
     const rs = RULES.filter(r => r.lvl === l);
-    const name = { A1: 'Настоящее время', A2: 'Аорист', B1: 'Вид глагола, да-конструкция, будущее' }[l];
+    const name = TOPIC[l];
     return `<h3 class="rsec">${l} · ${name}${i && !review ? ' <span>повторение</span>' : ''}</h3>${rs.map((r, k) => card(r, !review && i === 0 && k === 0)).join('')}`;
   };
   render(`<div class="dhead"><button class="ibtn" id="back" aria-label="Назад">${icon('back')}</button><h2>Правила</h2></div>
-    <p class="rintro">По учебнику «Болгарский язык. Курс для начинающих» (Иванова, Шанова, Димитрова). ${review ? 'На твоём уровне — повторение всех тем о глаголе.' : `Сначала — темы уровня ${cur}, ниже — то, что уже пройдено.`}</p>
+    <p class="rintro">${review ? 'На твоём уровне — повторение всех тем о глаголе.' : `Сначала — темы уровня ${cur}, ниже — то, что уже пройдено.`}</p>
     ${lv.map(sect).join('')}`);
   document.getElementById('back').onclick = home;
 }
@@ -523,7 +524,7 @@ function wireQ(q) {
     inp.oninput = () => { if (inp.id === 'sa') inp.size = Math.max(7, inp.value.length + 1); upd(); };
     inp.onkeydown = e => {
       if (e.key !== 'Enter') return;
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       const nxt = inputs.slice(k + 1).find(x => !x.value.trim());
       if (nxt) nxt.focus(); else if (!act.disabled) act.click();
     };
@@ -538,7 +539,7 @@ function wireQ(q) {
 }
 document.addEventListener('keydown', e => {
   if (!L || !document.querySelector('.lesson')) return;
-  if (e.key === 'Enter' && L.state === 'fb') { e.preventDefault(); next(); }
+  if (e.key === 'Enter' && L.state === 'fb' && !e.repeat && !/^(INPUT|BUTTON)$/.test(e.target.tagName) && Date.now() - (L.fbAt || 0) > 400) { e.preventDefault(); next(); }
   const q = L.qs[L.i];
   if (L.state === 'ask' && q && q.opts && /^[1-4]$/.test(e.key)) document.querySelectorAll('.opt')[+e.key - 1]?.click();
 });
@@ -624,9 +625,16 @@ function check(q) {
   document.getElementById('fbx').innerHTML = `<div class="fb">${pepper(ok ? 'joy' : 'sad', 'face')}<div>
     <h4>${ok ? pick(PRAISE) : 'Правильный ответ:'}</h4>${ansline ? `<div class="ansline">${ansline}</div>` : ''}<div class="why">${why}</div></div></div>`;
   wireRules(document.getElementById('fbx'));
+  const lb = lesson.querySelector('.l-body');
+  lb.style.paddingBottom = (foot.offsetHeight + 24) + 'px';
+  const bads = lesson.querySelectorAll('.crow.bad, .fcard.bad, .sentence');
+  if (bads.length) requestAnimationFrame(() => bads[bads.length - 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   const act = document.getElementById('act');
   act.textContent = 'Дальше'; act.disabled = false; act.className = 'btn ' + (ok ? '' : 'red');
-  L.state = 'fb'; act.focus();
+  L.state = 'fb'; L.fbAt = Date.now();
+  act.onkeydown = e => { if (e.key === 'Enter' && Date.now() - L.fbAt < 400) e.preventDefault(); };
+  act.onclick = () => { if (Date.now() - L.fbAt > 300) next(); };
+  setTimeout(() => act.focus(), 50);
 }
 function addSpeak(lesson, text) {
   const tr = lesson.querySelector('.trans');
