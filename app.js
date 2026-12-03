@@ -83,6 +83,7 @@ const IC = {
   layers: '<path d="M12 3 3 8l9 5 9-5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 17l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
 };
 Object.assign(IC, {
+  pep: '<path d="M12 4.5c.3-1.3 1-2.2 2.2-2.6" fill="none" stroke="#2E7D32" stroke-width="2" stroke-linecap="round"/><path d="M7.5 7.5c-.6 5.5 1.5 10.5 7 13.5-1-3.8.8-8.3 1.8-12-1.5-2.4-6.6-3.3-8.8-1.5z" fill="currentColor"/><path d="M7.6 7.6c1.6-1.8 6.6-1.7 8.6.6-2.8.6-5.7.4-8.6-.6z" fill="#43A047"/>',
   home: '<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z" fill="currentColor"/>',
   user: '<circle cx="12" cy="8.5" r="4" fill="currentColor"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6z" fill="currentColor"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -431,57 +432,70 @@ function onboarding(step = 0, sel = { level: S.level, goal: S.goal || 50 }) {
   };
 }
 
-/* ================= learning path ================= */
-const UNIT = ['a', 'b', 'a', 'b', 'chest', 'a', 'b', 'a', 'b', 'trophy'];
-const OFF = [0, 52, 78, 52, 0, -52, -78, -52, 0, 0];
+/* ================= home: «Низ чушки» ================= */
 const prog = () => (S.prog && S.prog[S.level]) || 0;
-const NODE_IC = { chest: 'chest', trophy: 'trophy' };
-function nodeInfo(type) {
-  const L0 = levelOf(S.level);
-  if (type === 'a') return { tids: [L0.tr[0]], ...TR[L0.tr[0]] };
-  if (type === 'b') return { tids: [L0.tr[1]], ...TR[L0.tr[1]] };
-  if (type === 'trophy') return { tids: L0.tr, title: 'Повторение раздела', sub: 'Задания из обоих тренажёров вперемешку' };
-  return { title: 'Сундук', sub: 'Бонус за старание: +20 XP' };
+const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Добро утро' : h < 18 ? 'Добър ден' : 'Добър вечер'; };
+// маленький перчик для гирлянды: ripe — красный, иначе зелёный
+const minipep = (ripe, i) => `<g class="mp ${ripe ? 'ripe' : ''}" style="--d:${i * 70}ms">
+  <path d="M0 -6 C 1 -10, 3 -12, 6 -13" fill="none" stroke="#2E7D32" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M-7 -3 C -8 8, -4 22, 4 30 C 2 20, 9 8, 7 -3 C 4 -6, -4 -6, -7 -3 Z" class="pb"/>
+  <path d="M-7 -3 C -3 -7, 3 -7, 7 -3 C 3 -1, -3 -1, -7 -3 Z" fill="#43A047"/>
+  ${ripe ? '<circle cx="-2.5" cy="5" r="1.4" fill="#2b2b2b"/><circle cx="2.5" cy="5" r="1.4" fill="#2b2b2b"/><path d="M-2.5 9 Q 0 11.5 2.5 9" stroke="#2b2b2b" stroke-width="1.2" fill="none" stroke-linecap="round"/>' : ''}</g>`;
+function garland(n, ripe) {
+  const W = 340, pad = 22, step = (W - pad * 2) / Math.max(1, n - 1);
+  const y = x => 14 + 16 * Math.sin(Math.PI * (x / W));
+  const peps = Array.from({ length: n }, (_, i) => { const x = n === 1 ? W / 2 : pad + i * step; return `<g transform="translate(${x.toFixed(1)} ${(y(x) + 6).toFixed(1)}) rotate(${(i % 2 ? 6 : -6)})">${minipep(i < ripe, i)}</g>`; }).join('');
+  return `<svg class="garland" viewBox="0 0 ${W} 74" role="img" aria-label="Цель дня: ${ripe} из ${n}">
+    <path d="M2 10 Q ${W / 2} 46 ${W - 2} 10" fill="none" class="rope" stroke-width="2.5"/>${peps}</svg>`;
+}
+function weekStrip() {
+  const t = today(), h = S.hist || {}, names = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  return Array.from({ length: 7 }, (_, k) => {
+    const d = t - 6 + k, on = (h[d] || 0) > 0, wd = new Date((d) * 864e5).getUTCDay();
+    return `<div class="wd ${on ? 'on' : ''} ${d === t ? 'today' : ''}"><i>${on ? icon('pep') : ''}</i><span>${names[wd]}</span></div>`;
+  }).join('');
 }
 function learnView() {
-  const L0 = levelOf(S.level), done = prog(), unit = Math.floor(done / UNIT.length), pos = done % UNIT.length, col = LVL_COLOR[L0.id];
-  const nodes = UNIT.map((type, k) => {
-    const state = k < pos ? 'done' : k === pos ? 'cur' : 'lock', info = nodeInfo(type);
-    const ic = NODE_IC[type] || (type === 'a' ? TR[L0.tr[0]].icon : TR[L0.tr[1]].icon);
-    return `<div class="nrow" style="--x:${OFF[k]}px">
-      ${state === 'cur' ? `<div class="ntip">${type === 'chest' ? 'ОТКРОЙ!' : 'НАЧАТЬ'}</div>` : ''}
-      <button class="node ${state} ${type}" data-k="${k}" aria-label="${esc(info.title)}">${state === 'done' && type !== 'chest' ? icon('check') : icon(ic)}</button></div>`;
-  }).join('');
-  const gp = Math.min(100, Math.round(S.dayXp / S.goal * 100));
+  const L0 = levelOf(S.level), [t1, t2] = L0.tr, col = LVL_COLOR[L0.id];
+  const n = Math.max(2, Math.round(S.goal / 10)), ripe = Math.min(n, Math.floor(S.dayXp / 10));
+  const tile = (tid, big) => {
+    const t = TR[tid], P = pool(tid).length, seen = countSeen(tid), due = countDue(tid);
+    return `<button class="tile2 ${t.color} ${big ? 'big' : ''}" data-start="${tid}">
+      <div class="th"><span class="tic">${icon(t.icon)}</span><span class="tag">${due ? `${due} к повтору` : 'новые глаголы'}</span></div>
+      <h3>${t.title}</h3><p>${t.sub}</p>
+      <div class="tprog"><div class="pbar"><i style="width:${P ? seen / P * 100 : 0}%"></i></div><span>${seen}/${P}</span></div>
+      <span class="go2">Тренировать ${icon('chev')}</span></button>`;
+  };
+  const rs = RULES.filter(r => r.lvl === (LVL_RULES[S.level] || ['A1'])[0]);
   render(`
-    <div class="unit ${col}"><div><div class="uk">${lvlLabel(L0.id)} · Раздел ${unit + 1}</div><h2>${L0.topic}</h2><div class="us">${L0.name} · ${pos}/${UNIT.length} шагов</div></div>
-      <button class="ubtn" data-go="rules">${icon('layers')}<span>Правила</span></button></div>
-    <div class="mgoal"><div class="pbar"><i style="width:${gp}%"></i></div><span>${icon('bolt')}${S.dayXp}/${S.goal} XP</span></div>
-    <div class="path ${col}">${nodes}
-      <div class="pmascot" style="--y:${pos >= 5 ? 62 : 12}%">${pepper(pos >= 5 ? 'joy' : 'happy', 'mascot live')}</div></div>
-    <div class="unit next"><div><div class="uk">${lvlLabel(L0.id)} · Раздел ${unit + 2}</div><h2>Дальше по пути</h2><div class="us">Откроется после «Повторения раздела»</div></div>${icon('lock')}</div>`, 'learn');
-  $app.querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); nodePop(b, +b.dataset.k); });
-  document.getElementById('view').onclick = () => document.querySelector('.pop')?.remove();
-  const cur = $app.querySelector('.node.cur');
-  if (cur && !ss.get('pl-scrolled')) { ss.set('pl-scrolled', 1); cur.scrollIntoView({ block: 'center' }); }
-}
-function nodePop(btn, k) {
-  document.querySelector('.pop')?.remove();
-  const pos = prog() % UNIT.length, type = UNIT[k], info = nodeInfo(type), state = k < pos ? 'done' : k === pos ? 'cur' : 'lock';
-  sfx.tap();
-  if (state === 'lock') { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); buzz(30); return toast('Сначала пройди предыдущие шаги'); }
-  if (type === 'chest') {
-    if (state === 'done') return toast('Этот сундук уже открыт');
-    S.xp += 20; S.dayXp += 20; S.prog = S.prog || {}; S.prog[S.level] = prog() + 1; save();
-    sfx.chest(); buzz([20, 40, 20]); confetti(); toast(`${icon('bolt')} +20 XP — сундук открыт!`); return learnView();
-  }
-  const p = document.createElement('div');
-  p.className = 'pop ' + (state === 'done' ? 'done' : LVL_COLOR[S.level]);
-  p.innerHTML = `<div class="pp-t">${esc(info.title)}</div><div class="pp-s">${esc(info.sub)}</div>
-    <button class="btn wide ${state === 'done' ? 'ghost' : 'white'}">${state === 'done' ? 'Повторить' : 'Начать'}</button>`;
-  btn.parentElement.appendChild(p);
-  p.onclick = e => e.stopPropagation();
-  p.querySelector('button').onclick = () => startLesson(info.tids, state === 'cur');
+    <section class="hero2 ${col}">
+      <div class="hz">
+        <div><div class="eyebrow">${hello()}! · ${lvlLabel(L0.id)} · ${L0.name}</div>
+        <h1>${L0.topic}</h1>
+        <p class="hsub">${ripe >= n ? 'Низ на сегодня собран — люто! Можно ещё для закрепления.' : `Собери низ на сегодня: каждые 10 XP — один спелый перчик. Осталось ${n - ripe}.`}</p></div>
+        ${pepper(ripe >= n ? 'joy' : 'happy', 'mascot live hm')}
+      </div>
+      ${garland(n, ripe)}
+      <div class="hmeta"><span>${icon('bolt')} ${S.dayXp}/${S.goal} XP</span><span>${icon('fire')} ${liveStreak()} ${liveStreak() === 1 ? 'день' : 'дн.'} подряд</span></div>
+    </section>
+    <h2 class="sect">Тренажёры уровня ${lvlLabel(L0.id)}</h2>
+    <section class="bento">
+      ${tile(t1, true)}${tile(t2, true)}
+      <button class="tile2 duo" data-start="mix">
+        <div class="th"><span class="tic">${icon(TR[t1].icon)}</span><span class="plus">+</span><span class="tic">${icon(TR[t2].icon)}</span><span class="tag">рекомендуем</span></div>
+        <h3>Связка</h3><p>Один и тот же глагол дважды: сначала ${t1.startsWith('conj') ? 'спрягаешь' : 'вспоминаешь формы'}, потом сразу вставляешь в предложение.</p>
+        <span class="go2">Начать связку ${icon('chev')}</span></button>
+      <button class="tile2 rules" data-go="rules">
+        <div class="th"><span class="tic">${icon('layers')}</span><span class="tag">${rs.length} тем</span></div>
+        <h3>Правила</h3><div class="chips2">${rs.slice(0, 4).map(r => `<span>${esc(r.title)}</span>`).join('')}</div></button>
+      <button class="tile2 week" data-go="profile">
+        <div class="th"><span class="tic">${icon('fire')}</span><span class="tag">${liveStreak()} дн. подряд</span></div>
+        <h3>Неделя</h3><div class="wstrip">${weekStrip()}</div></button>
+      <button class="tile2 dictt" data-go="dict">
+        <div class="th"><span class="tic">${icon('book')}</span><span class="tag">${VERBS.length}</span></div>
+        <h3>Словарь</h3><p>Все глаголы с переводом и спряжением.</p></button>
+    </section>`, 'learn');
+  $app.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { sfx.tap(); startLesson(b.dataset.start === 'mix' ? 'mix' : b.dataset.start); });
 }
 
 /* ================= rules ================= */
@@ -557,12 +571,18 @@ function profileView() {
 let L = null;
 function startLesson(tids, fromNode) {
   document.querySelectorAll('.confetti, .pop').forEach(c => c.remove());
-  tids = [].concat(tids);
   let qs;
-  if (tids.length > 1) { const half = Math.ceil(S.len / 2); qs = shuffle(tids.flatMap(t => buildSession(t).slice(0, half))).slice(0, S.len); }
-  else qs = buildSession(tids[0]);
+  if (tids === 'mix') {
+    const [t1, t2] = levelOf(S.level).tr;
+    const verbs = buildSession(t1).map(q => q.v).filter(v => v.s.some(x => TR[t2].tags.includes(x.t[0])));
+    qs = verbs.slice(0, Math.max(3, Math.ceil(S.len / 2))).flatMap(v => { const a = makeQ(t1, v), b = makeQ(t2, v); b.pair = true; return [a, b]; });
+    tids = [t1, t2];
+  } else {
+    tids = [].concat(tids);
+    qs = buildSession(tids[0]);
+  }
   if (!qs.length) return toast('Нет глаголов для этого фильтра');
-  L = { tid: tids[0], tids, fromNode: !!fromNode, qs, i: 0, total: qs.length, done: 0, right: 0, combo: 0, xp: 0, mistakes: [], copies: new Set(), state: 'ask' };
+  L = { tid: tids[0], tids: tids.length > 1 ? 'mix' : tids, fromNode: !!fromNode, qs, i: 0, total: qs.length, done: 0, right: 0, combo: 0, xp: 0, mistakes: [], copies: new Set(), state: 'ask' };
   renderQ();
 }
 function frame(body) {
@@ -578,7 +598,7 @@ function inputHtml(attrs, ph = '?') { return `<input class="ans" ${attrs} autoco
 
 function renderQ() {
   const q = L.qs[L.i], v = q.v, t = q.t; L.state = 'ask'; L.choice = null;
-  let b = q.isNew ? '<div class="q-tag new">✨ Новый глагол</div>' : '';
+  let b = q.pair ? '<div class="q-tag pair">Теперь этот глагол — в предложении</div>' : q.isNew ? '<div class="q-tag new">Новый глагол</div>' : '';
   if (t.kind === 'conj') {
     const forms = v[t.tense], part = reflReq(v) ? ' ' + v.rf : '';
     b += `<div class="q-title">${t.tense === 'P' ? 'Проспрягай в настоящем времени' : 'Проспрягай в аористе'}</div>
@@ -746,6 +766,8 @@ function endLesson(quit) {
   if (canSpeak) try { speechSynthesis.cancel(); } catch (e) {}
   S.xp += L.xp; S.dayXp += L.xp;
   const t = today(), before = liveStreak();
+  S.hist = S.hist || {}; if (L.done) S.hist[t] = (S.hist[t] || 0) + L.xp;
+  Object.keys(S.hist).forEach(d => { if (+d < t - 60) delete S.hist[d]; });
   if (!quit || L.done >= 5) { if (S.lastDay !== t) { S.streak = S.lastDay === t - 1 ? S.streak + 1 : 1; S.lastDay = t; } }
   if (!quit && L.fromNode) { S.prog = S.prog || {}; S.prog[S.level] = prog() + 1; }
   save();

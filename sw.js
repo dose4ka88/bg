@@ -1,5 +1,5 @@
 // Пиперлинго — офлайн-кэш. Меняй VERSION при каждом обновлении файлов.
-const VERSION = 'pl-v6';
+const VERSION = 'pl-v7';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'rules.js', 'logo.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
