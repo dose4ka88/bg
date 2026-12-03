@@ -472,7 +472,7 @@ function learnView() {
       <div class="hz">
         <div><div class="eyebrow">${hello()}! · ${lvlLabel(L0.id)} · ${L0.name}</div>
         <h1>${L0.topic}</h1>
-        <p class="hsub">${ripe >= n ? 'Перчики на сегодня собраны — люто! Можно ещё для закрепления.' : `Собери пирчики на сегодня: каждые 10 XP — один спелый перчик. Осталось ${n - ripe}.`}</p></div>
+        <p class="hsub">${ripe >= n ? 'Перчики на сегодня собраны — люто! Можно ещё для закрепления.' : `Собери перчики на сегодня: каждые 10 XP — один спелый перчик. Осталось ${n - ripe}.`}</p></div>
         ${pepper(ripe >= n ? 'joy' : 'happy', 'mascot live hm')}
       </div>
       ${garland(n, ripe)}
