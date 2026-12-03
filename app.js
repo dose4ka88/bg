@@ -57,6 +57,8 @@ const coreWords = s => norm(s).split(' ').filter(w => w && !['да', 'се', 'с
 const PRON = ['аз', 'ти', 'той/тя', 'ние', 'вие', 'те'];
 const PERS = ['1 л. ед. ч. (аз)', '2 л. ед. ч. (ти)', '3 л. ед. ч. (той/тя/то)', '1 л. мн. ч. (ние)', '2 л. мн. ч. (вие)', '3 л. мн. ч. (те)'];
 const PRAISE = ['Отлично!', 'Супер!', 'Браво!', 'Точно так!', 'Много добре!', 'Люто! 🌶', 'Чудесно!', 'Ти си звезда!'];
+const TIME_RE = /(?<![А-Яа-яЁёЪъЬь])(вчера (?:сутринта|вечерта|следобед)|вчера|снощи|днес сутринта|днес|сега|в момента|утре|довечера|догодина|всеки (?:ден|месец|път)|всяка (?:сутрин|вечер|година|събота|седмица)|всяко лято|винаги|обикновено|постоянно|непрекъснато|никога|сутрин|миналата (?:седмица|година|пролет|зима|есен)|миналия (?:месец|век|уикенд)|миналото лято|преди малко|преди (?:пет|трийсет) години|преди години|тази (?:година|седмица|пролет)|това лято|цяла нощ|отдавна|от колко дни|през 2007 година|с всяка година)(?![А-Яа-яЁёЪъЬь])/gi;
+const markTime = html => html.replace(TIME_RE, '<span class="tw">$1</span>');
 const pidx = t => (+t[1] - 1) + (t[2] === 'p' ? 3 : 0);
 const reflReq = v => v.rf === 'се' || v.rf === 'си';
 const CLS = { A: '1 спряжение', B: '2 спряжение', C: '3 спряжение', X: 'неправильный' };
@@ -287,10 +289,12 @@ function diagSentence(v, s, given) {
     const pi = s.f.indexOf(g);
     return [`«${esc(g)}» — форма для <b>${PRON[pi]}</b>. Посмотри, кто действует: здесь <b>${PERS[i]}</b>.`];
   }
-  if (kind === 'p' && PS.includes(g)) return [`Это совершенный вид (да ${esc(v.A[1][0])}). В обычном настоящем времени — действие сейчас или регулярно — нужен <b>НСВ</b>.`];
+  const tw = (s.x.match(TIME_RE) || [])[0];
+  const twh = tw ? `Смотри на слово времени <b>«${esc(tw.toLowerCase())}»</b>. ` : '';
+  if (kind === 'p' && PS.includes(g)) return [twh + `Это совершенный вид (да ${esc(v.A[1][0])}). В обычном настоящем времени — действие сейчас или регулярно — нужен <b>НСВ</b>.`];
   if (kind === 's' && P.includes(g)) return [`Это несовершенный вид. После <b>да / ще / ако / когато</b> здесь одно законченное действие → <b>СВ</b>: ${esc(s.b)}.`];
-  if (kind !== 'a' && AO.includes(g)) return ['Это аорист — прошедшее время. А здесь действие не в прошлом, нужно <b>настоящее время</b>.'];
-  if (kind === 'a' && (P.includes(g) || PS.includes(g))) return ['Это настоящее время. Здесь <b>одно законченное действие в прошлом</b> → аорист. Подсказки: вчера, снощи, миналата седмица.'];
+  if (kind !== 'a' && AO.includes(g)) return [twh + 'Это аорист — прошедшее время. А здесь действие не в прошлом, нужно <b>настоящее время</b>.'];
+  if (kind === 'a' && (P.includes(g) || PS.includes(g))) return [twh + 'Это настоящее время, а здесь <b>одно законченное действие в прошлом</b> → нужен аорист.'];
   if (kind !== 'a' && s.c && s.f) return diagPresent(s.b, s.c, s.f, i, g);
   if (kind === 'a' && s.f) return diagAorist(s.f, i, g, v);
   return [];
@@ -507,7 +511,8 @@ function renderQ() {
     const slot = q.opts ? '<span class="slot" id="slot">&nbsp;</span>' : inputHtml('id="sa" size="7"', '…');
     b += `<div class="q-title">${q.opts ? 'Выбери правильную форму' : 'Впиши глагол в правильной форме'}</div>
       <div class="hint">${hint}<span class="ru">${esc(v.ru)}</span></div>
-      <div class="sentence" id="sent">${esc(a)}${slot}${esc(c)}</div>` +
+      <div class="sentence" id="sent">${markTime(esc(a))}${slot}${markTime(esc(c))}</div>
+      ${q.s.r ? `<div class="strans"><span class="flag">RU</span><span>${esc(q.s.r)}</span></div>` : ''}` +
       (q.opts ? `<div class="opts">${q.opts.map((o, i) => `<button class="opt" data-o="${esc(o)}"><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>` : '');
   }
   document.querySelector('.lesson')?.remove();
@@ -594,7 +599,7 @@ function check(q) {
     const given = q.opts ? L.choice : document.getElementById('sa').value;
     ok = norm(given) === norm(q.answer);
     const [a, c] = q.s.x.split(/\[[^\]]+\]/);
-    document.getElementById('sent').innerHTML = `${esc(a)}<span class="filled ${ok ? 'ok' : 'bad'}">${esc(q.answer)}</span>${esc(c)}${speakBtn(q.s.x)}`;
+    document.getElementById('sent').innerHTML = `${markTime(esc(a))}<span class="filled ${ok ? 'ok' : 'bad'}">${esc(q.answer)}</span>${markTime(esc(c))}${speakBtn(q.s.x)}`;
     wireSpeak(document.getElementById('sent'));
     if (q.opts) lesson.querySelectorAll('.opt').forEach(x => {
       x.disabled = true;

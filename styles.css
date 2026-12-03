@@ -351,3 +351,6 @@ table.rt td:first-child{color:var(--mute)}
 .rcard .chev{color:var(--faint);transition:transform .15s}
 .rcard[open] .chev{transform:rotate(90deg)}
 .rcard .rbody{padding:0 16px 14px}
+.sentence .tw{background:var(--hint-bg);box-shadow:inset 0 -3px 0 var(--gold);border-radius:4px;padding:0 3px}
+.strans{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;color:var(--mute);font-size:17px;line-height:1.4;font-weight:700}
+.strans .flag{font-size:12px;background:var(--bg2);border-radius:8px;padding:3px 8px;color:var(--mute);font-weight:900;flex:none;margin-top:1px}
